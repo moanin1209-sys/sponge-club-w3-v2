@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>환자가 본 우리 병원</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --sky: #329BE7;
+    --sky-deep: #1E7DC4;
+    --sky-soft: #E8F4FD;
+    --ink: #1A2433;
+    --sub: #6B7684;
+    --faint: #A4ACB8;
+    --line: #E5E8EC;
+    --bg: #F4F6F8;
+    --miss: #C5CCD6;
+    --concern-bg: #FFF4EC;
+    --concern-fg: #7A4A1F;
+    --concern-accent: #E8893A;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  body {
+    background: radial-gradient(circle at 30% 20%, #EAF4FC 0%, #DDE6EF 100%);
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--bg);
+    min-height: 100vh;
+  }
+
+  /* 화면 전환 */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ─────────────── 화면 1 / 2 공통 ─────────────── */
+  #screen-start, #screen-input {
+    padding: clamp(24px, 6vw, 40px);
+  }
+  #screen-start { padding-top: clamp(56px, 12vh, 120px); }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--sky);
+    background: var(--sky-soft);
+    padding: 6px 10px;
+    border-radius: 6px;
+  }
+
+  .h1 {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.03em;
+    margin: 16px 0 12px;
+  }
+
+  .sub {
+    color: var(--sub);
+    font-size: 15px;
+    margin: 0 0 32px;
+    line-height: 1.55;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 16px 20px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    border: 0;
+    border-radius: 12px;
+    background: var(--sky);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(50,155,231,0.32);
+    transition: transform 0.1s, box-shadow 0.15s;
+  }
+  .btn:hover { box-shadow: 0 6px 18px rgba(50,155,231,0.4); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled {
+    background: var(--line);
+    color: var(--faint);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .link-back {
+    display: inline-block;
+    color: var(--sub);
+    font-size: 14px;
+    text-decoration: none;
+    margin-bottom: 24px;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+    font-family: inherit;
+  }
+  .link-back:hover { color: var(--ink); }
+
+  /* 입력 화면 */
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--sub);
+    margin: 20px 0 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .toggle-row { display: flex; gap: 8px; }
+  .toggle-btn {
+    flex: 1;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    background: #fff;
+    color: var(--ink);
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn:hover { border-color: var(--sky); color: var(--sky); }
+  .toggle-btn.selected {
+    background: var(--sky);
+    color: #fff;
+    border-color: var(--sky);
+    box-shadow: 0 2px 8px rgba(50,155,231,0.25);
+  }
+
+  .textarea {
+    width: 100%;
+    min-height: 220px;
+    padding: 14px;
+    font-family: inherit;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: #fff;
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .textarea:focus { border-color: var(--sky); }
+  .textarea::placeholder { color: var(--faint); }
+
+  .char-count {
+    text-align: right;
+    font-size: 12px;
+    color: var(--faint);
+    margin-top: 6px;
+    margin-bottom: 24px;
+  }
+
+  /* ─────────────── 로딩 오버레이 ─────────────── */
+  #loading-overlay {
+    position: fixed; inset: 0;
+    background: rgba(255,255,255,0.96);
+    display: none;
+    align-items: center; justify-content: center;
+    flex-direction: column;
+    z-index: 100;
+  }
+  #loading-overlay.active { display: flex; }
+  .loading-dots { display: flex; gap: 8px; margin-bottom: 20px; }
+  .loading-dots span {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--sky);
+    animation: loading-bounce 1.2s infinite ease-in-out both;
+  }
+  .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+  .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+  @keyframes loading-bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+  .loading-text { color: var(--sub); font-size: 15px; }
+
+  /* ─────────────── 결과 화면 ─────────────── */
+  #screen-result { background: var(--bg); }
+
+  .result-header {
+    background: #fff;
+    padding: 24px 20px 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .hdr-back {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--sub); font-size: 20px; cursor: pointer;
+    background: none; border: 0; font-family: inherit;
+  }
+  .hdr-title { flex: 1; }
+  .hdr-step {
+    font-size: 11px; color: var(--sky);
+    font-weight: 700; letter-spacing: 0.04em;
+  }
+  .hdr-name {
+    font-size: 17px; font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .hdr-retry {
+    background: none;
+    border: 1.5px solid var(--line); border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; color: var(--sub);
+    font-weight: 600; font-family: inherit; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .hdr-retry:hover { border-color: var(--sky); color: var(--sky); }
+
+  /* Source preview strip */
+  .src-strip {
+    margin: 14px 20px 0; padding: 10px 12px;
+    background: #fff; border-radius: 10px;
+    border: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .src-bar {
+    width: 6px; height: 28px;
+    background: var(--sky); border-radius: 3px; flex: none;
+  }
+  .src-meta { flex: 1; min-width: 0; }
+  .src-label {
+    font-size: 11px; color: var(--sub);
+    font-weight: 600; margin-bottom: 1px;
+  }
+  .src-preview {
+    font-size: 13px; color: var(--ink); font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .src-count { font-size: 11px; color: var(--faint); flex: none; }
+
+  /* Persona card */
+  .persona-card {
+    margin: 12px 20px 0; padding: 18px;
+    background: #fff; border-radius: 16px;
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(26,36,51,0.03);
+  }
+  .persona-row { display: flex; align-items: center; gap: 14px; }
+  .persona-meta { flex: 1; min-width: 0; }
+  .persona-name-row {
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+  }
+  .persona-name {
+    font-size: 18px; font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .persona-meta-sub { font-size: 13px; color: var(--sub); }
+  .persona-desc {
+    font-size: 12px; color: var(--sub);
+    margin-top: 2px; line-height: 1.4;
+  }
+  .persona-quote {
+    margin-top: 14px; padding: 10px 12px;
+    background: var(--sky-soft); border-radius: 10px;
+    font-size: 13px; color: var(--sky-deep);
+    font-weight: 500; line-height: 1.5;
+  }
+  .persona-quote strong { font-weight: 700; }
+
+  /* Avatar (composed of positioned blocks) */
+  .avatar {
+    position: relative; border-radius: 50%;
+    background: linear-gradient(160deg, #FFE0CC 0%, #FFCBAF 100%);
+    box-shadow: 0 2px 8px rgba(50,155,231,0.18);
+    overflow: hidden; flex: none;
+  }
+  .avatar .hair-top {
+    position: absolute; top: 0; left: 0; right: 0; height: 52%;
+    background: #3A2E26;
+    border-radius: 50% 50% 35% 35% / 80% 80% 30% 30%;
+  }
+  .avatar .hair-l, .avatar .hair-r {
+    position: absolute; top: 38%; width: 18%; height: 32%;
+    background: #3A2E26;
+  }
+  .avatar .hair-l { left: -3%; border-radius: 40% 60% 0 0; }
+  .avatar .hair-r { right: -3%; border-radius: 60% 40% 0 0; }
+  .avatar .eye {
+    position: absolute; top: 54%;
+    width: 9%; height: 9%; border-radius: 50%;
+    background: #1A2433;
+  }
+  .avatar .eye-l { left: 28%; }
+  .avatar .eye-r { right: 28%; }
+  .avatar .blush {
+    position: absolute; top: 64%;
+    width: 12%; height: 7%; border-radius: 50%;
+    background: rgba(255,120,120,0.45);
+  }
+  .avatar .blush-l { left: 18%; }
+  .avatar .blush-r { right: 18%; }
+  .avatar .mouth {
+    position: absolute; top: 72%; left: 50%;
+    transform: translateX(-50%);
+    width: 14%; height: 7%;
+    border-bottom: 1.5px solid #1A2433;
+    border-radius: 0 0 50% 50%;
+  }
+
+  /* Score ring */
+  .score-ring { position: relative; width: 64px; height: 64px; flex: none; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .track { fill: none; stroke: var(--line); stroke-width: 6; }
+  .score-ring .bar {
+    fill: none; stroke: var(--sky); stroke-width: 6;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .score-ring .num {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 18px; color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  /* Keywords section */
+  .kw-section { margin: 22px 20px 0; }
+  .kw-section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; gap: 10px; flex-wrap: wrap;
+  }
+  .kw-section-title {
+    font-size: 14px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .kw-count { color: var(--faint); font-weight: 600; margin-left: 2px; }
+  .legend { display: flex; gap: 10px; font-size: 11px; color: var(--sub); }
+  .legend-item { display: flex; align-items: center; gap: 4px; font-weight: 600; }
+  .legend-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    box-sizing: border-box;
+  }
+
+  .kw-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .kw-card {
+    position: relative;
+    padding: 14px 12px;
+    border-radius: 12px;
+    font-size: 14px; font-weight: 600;
+    letter-spacing: -0.02em;
+    text-align: center;
+    min-height: 56px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+    transition: opacity 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
+                transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .kw-card.show { opacity: 1; transform: translateY(0) scale(1); }
+  .kw-card.strong {
+    background: var(--sky); color: #fff;
+    border: 1.5px solid var(--sky);
+    box-shadow: 0 4px 12px rgba(50,155,231,0.28);
+  }
+  .kw-card.weak {
+    background: #fff; color: var(--sky-deep);
+    border: 1.5px dashed var(--sky);
+    box-shadow: 0 1px 2px rgba(50,155,231,0.06);
+  }
+  .kw-card.missing {
+    background: #F4F6F8; color: var(--miss);
+    border: 1.5px solid var(--line);
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+  }
+  .kw-icon {
+    position: absolute; top: -7px; right: -7px;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+  }
+  .kw-card.strong .kw-icon {
+    background: #fff; color: var(--sky);
+    border: 2px solid var(--sky);
+  }
+  .kw-card.weak .kw-icon { background: var(--sky); color: #fff; }
+  .kw-card.missing .kw-icon { background: var(--miss); color: #fff; }
+
+  /* Thoughts section */
+  .th-section { margin: 26px 20px 0; }
+  .th-section-head {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  }
+  .th-section-title {
+    font-size: 14px; font-weight: 700; letter-spacing: -0.02em;
+  }
+  .th-pulse {
+    display: flex; gap: 3px; align-items: center;
+    animation: pulse-soft 1.6s infinite;
+  }
+  .th-pulse span {
+    width: 4px; height: 4px; border-radius: 50%; background: var(--sky);
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 0.6; } 50% { opacity: 1; }
+  }
+  .th-live {
+    font-size: 11px; color: var(--faint); margin-left: auto;
+  }
+  .th-body {
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .th-avatar { flex: none; position: sticky; top: 80px; }
+  .th-list {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+
+  .bubble-wrap {
+    display: flex;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bubble-wrap.show { opacity: 1; transform: translateY(0); }
+  .bubble-wrap.left { justify-content: flex-start; }
+  .bubble-wrap.right { justify-content: flex-end; }
+
+  .bubble {
+    position: relative;
+    max-width: 82%;
+    padding: 14px 16px;
+    font-size: 14px; line-height: 1.5; font-weight: 500;
+    letter-spacing: -0.02em;
+    box-shadow: 0 2px 8px rgba(26,36,51,0.06),
+                0 1px 2px rgba(26,36,51,0.04);
+    border: 1px solid transparent;
+  }
+  .bubble-wrap.left .bubble { border-radius: 4px 18px 18px 18px; }
+  .bubble-wrap.right .bubble { border-radius: 18px 4px 18px 18px; }
+  .bubble.neutral {
+    background: #fff; color: var(--ink); border-color: var(--line);
+  }
+  .bubble.concern {
+    background: var(--concern-bg); color: var(--concern-fg);
+  }
+  .bubble.curious {
+    background: var(--sky-soft); color: var(--sky-deep);
+  }
+  .bubble-tail {
+    position: absolute; top: 10px; width: 12px; height: 12px;
+    transform: rotate(45deg);
+  }
+  .bubble-wrap.left .bubble-tail { left: -6px; }
+  .bubble-wrap.right .bubble-tail { right: -6px; }
+  .bubble.neutral .bubble-tail {
+    background: #fff;
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .bubble-wrap.right .bubble.neutral .bubble-tail {
+    border-top: none; border-left: none;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+  }
+  .bubble.concern .bubble-tail { background: var(--concern-bg); }
+  .bubble.curious .bubble-tail { background: var(--sky-soft); }
+
+  .bubble-tone {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.04em; margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+  .bubble.neutral .bubble-tone { color: var(--sky); }
+  .bubble.concern .bubble-tone { color: var(--concern-accent); }
+  .bubble.curious .bubble-tone { color: var(--sky); }
+
+  /* CTA */
+  .result-cta {
+    margin: 28px 20px 24px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .btn-text {
+    width: 100%; padding: 14px;
+    background: transparent; color: var(--sub);
+    border: 0; font-family: inherit;
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-text:hover { color: var(--ink); }
+
+  /* fade-in helper */
+  .fade-in {
+    animation: fade-slide 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes fade-slide {
+    from { transform: translateY(-8px); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+
+  @media (min-width: 480px) {
+    .app { box-shadow: 0 8px 40px rgba(26,36,51,0.08); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- 화면 1: 시작 -->
+  <section class="screen active" id="screen-start">
+    <span class="badge">PATIENT VIEW</span>
+    <h1 class="h1">환자는 우리 병원 글을<br/>어떻게 볼까요?</h1>
+    <p class="sub">콘텐츠 한 편을 넣어보세요.<br/>환자 눈으로 30초 만에 보여드립니다.</p>
+    <button class="btn" id="btn-start">시작하기</button>
+  </section>
+
+  <!-- 화면 2: 입력 -->
+  <section class="screen" id="screen-input">
+    <button class="link-back" data-goto="start">← 처음으로</button>
+
+    <label class="field-label">분야 선택</label>
+    <div class="toggle-row">
+      <button class="toggle-btn" data-field="eye">눈</button>
+      <button class="toggle-btn" data-field="nose">코</button>
+    </div>
+
+    <label class="field-label" for="content-input">콘텐츠</label>
+    <textarea
+      id="content-input"
+      class="textarea"
+      maxlength="2000"
+      placeholder="원장님 인스타 캡션, 블로그 글, 홈페이지 글 등을 붙여넣어주세요"
+    ></textarea>
+    <div class="char-count"><span id="char-now">0</span> / 2000자</div>
+
+    <button class="btn" id="btn-analyze" disabled>환자 시점으로 보기</button>
+  </section>
+
+  <!-- 화면 3: 결과 -->
+  <section class="screen" id="screen-result">
+    <header class="result-header">
+      <button class="hdr-back" data-goto="input" title="다시 분석하기">←</button>
+      <div class="hdr-title">
+        <div class="hdr-step">STEP 3 / 3</div>
+        <div class="hdr-name">환자 시점 분석 결과</div>
+      </div>
+      <button class="hdr-retry" id="btn-retry">↻ 다시</button>
+    </header>
+
+    <div class="src-strip fade-in" style="animation-delay: 0.05s;">
+      <div class="src-bar"></div>
+      <div class="src-meta">
+        <div class="src-label">분석한 콘텐츠</div>
+        <div class="src-preview" id="src-preview"></div>
+      </div>
+      <div class="src-count" id="src-count"></div>
+    </div>
+
+    <div class="persona-card fade-in" style="animation-delay: 0.15s;">
+      <div class="persona-row">
+        <div id="persona-avatar-slot"></div>
+        <div class="persona-meta">
+          <div class="persona-name-row">
+            <span class="persona-name">김민지</span>
+            <span class="persona-meta-sub">32세 · 직장인</span>
+          </div>
+          <div class="persona-desc" id="persona-desc"></div>
+        </div>
+        <div class="score-ring" id="score-ring">
+          <svg width="64" height="64">
+            <circle class="track" cx="32" cy="32" r="26"/>
+            <circle class="bar" cx="32" cy="32" r="26"/>
+          </svg>
+          <div class="num" id="score-num">0</div>
+        </div>
+      </div>
+      <div class="persona-quote" id="persona-quote"></div>
+    </div>
+
+    <div class="kw-section">
+      <div class="kw-section-head">
+        <div class="kw-section-title">
+          환자가 본 키워드 <span class="kw-count" id="kw-count"></span>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="kw-grid" id="kw-grid"></div>
+    </div>
+
+    <div class="th-section">
+      <div class="th-section-head">
+        <div class="th-section-title">김민지님 머릿속</div>
+        <div class="th-pulse"><span></span><span></span><span></span></div>
+        <div class="th-live">실시간 시뮬레이션</div>
+      </div>
+      <div class="th-body">
+        <div class="th-avatar" id="th-avatar-slot"></div>
+        <div class="th-list" id="th-list"></div>
+      </div>
+    </div>
+
+    <div class="result-cta fade-in" style="animation-delay: 0.3s;">
+      <button class="btn" data-goto="input">다른 글로 다시 분석 →</button>
+      <button class="btn-text" data-goto="start">처음으로</button>
+    </div>
+  </section>
+
+</div>
+
+<div id="loading-overlay">
+  <div class="loading-dots"><span></span><span></span><span></span></div>
+  <div class="loading-text">환자가 글을 읽고 있어요...</div>
+</div>
+
+<script>
+  // ===== 데이터 =====
+  const KEYWORDS = {
+    eye: [
+      "눈매교정", "자연유착", "부분절개 눈매교정",
+      "안검하수", "눈썹거상", "눈밑트임"
+    ],
+    nose: [
+      "자가연골코성형", "코성형회복기간", "코성형비용",
+      "비개방코성형", "비개방코수술", "매부리코성형",
+      "남자코성형", "기능코성형"
+    ]
+  };
+
+  const FIELD_LABEL = { eye: "눈 성형", nose: "코 성형" };
+
+  const PATIENT_LINES = {
+    eye: {
+      "눈매교정": "눈매교정 하는 거 같은데 자연유착인지 부분절개인지 안 적혀있네…",
+      "자연유착": "자연유착 방식인지 절개인지 그게 제일 궁금한데 안 보여",
+      "부분절개 눈매교정": "절개 안 하는 방식도 가능한 건지 잘 모르겠어",
+      "안검하수": "나 눈뜨는 힘 약한 것 같은데 안검하수 얘기는 없네",
+      "눈썹거상": "이마 처지는 거랑 같이 봐야 한다던데 그 얘긴 없네",
+      "눈밑트임": "눈밑 그늘진 거 신경 쓰이는데 눈밑트임 정보는 없어"
+    },
+    nose: {
+      "자가연골코성형": "보형물만 얘기하고 자가연골 쓰는지는 안 적혀있네",
+      "코성형회복기간": "회복 얼마나 걸리는지가 제일 궁금한데…",
+      "코성형비용": "비용 범위는 한 줄도 안 적혀있네",
+      "비개방코성형": "비개방으로도 가능한 건지 정보가 없어",
+      "비개방코수술": "비개방 수술 가능한 케이스인지 모르겠어",
+      "매부리코성형": "나 매부리인데 매부리 사례 얘기는 없네",
+      "남자코성형": "남자 사례도 봐야 하는데 다 여자 위주 같아",
+      "기능코성형": "비중격이나 호흡 문제도 같이 보는지 안 보여"
+    }
+  };
+
+  const FALLBACK_LINES = [
+    "후기는 있는데 6개월 뒤 어떻게 됐는지가 안 보이네",
+    "다른 병원도 비슷한 얘기를 하던데, 여기만의 차별점이 뭐지?",
+    "원장님 얼굴이랑 이름은 잘 보이는데 신뢰가 더 가긴 해"
+  ];
+
+  // ===== 상태 =====
+  const state = {
+    screen: 'start',
+    field: null,
+    text: '',
+    analysis: null
+  };
+
+  // ===== 분석 로직 (접근법 B 그대로) =====
+  function countOccurrences(haystack, needle) {
+    if (!needle) return 0;
+    let count = 0, pos = 0;
+    while ((pos = haystack.indexOf(needle, pos)) !== -1) {
+      count++; pos += needle.length;
+    }
+    return count;
+  }
+
+  function analyze(text, field) {
+    // 띄어쓰기 제거 후 매칭
+    const normalized = text.replace(/\s+/g, '');
+    const results = KEYWORDS[field].map(kw => {
+      const kwNorm = kw.replace(/\s+/g, '');
+      const count = countOccurrences(normalized, kwNorm);
+      let strength;
+      if (count >= 2) strength = 'strong';
+      else if (count === 1) strength = 'weak';
+      else strength = 'missing';
+      return { keyword: kw, count, strength };
+    });
+
+    const summary = {
+      total: results.length,
+      strong: results.filter(r => r.strength === 'strong').length,
+      weak: results.filter(r => r.strength === 'weak').length,
+      missing: results.filter(r => r.strength === 'missing').length
+    };
+
+    // 점수: strong=10, weak=5, missing=0, 100점 만점 환산
+    const max = results.length * 10;
+    const raw = summary.strong * 10 + summary.weak * 5;
+    const score = Math.round((raw / max) * 100);
+
+    // missing 키워드 기반 말풍선 (최대 3개)
+    const missingKws = results.filter(r => r.strength === 'missing').map(r => r.keyword);
+    const lines = [];
+    for (const kw of missingKws) {
+      if (lines.length >= 3) break;
+      if (PATIENT_LINES[field][kw]) {
+        lines.push({ text: PATIENT_LINES[field][kw], keyword: kw });
+      }
+    }
+    let fbIdx = 0;
+    while (lines.length < 3 && fbIdx < FALLBACK_LINES.length) {
+      const fb = FALLBACK_LINES[fbIdx++];
+      if (!lines.some(l => l.text === fb)) {
+        lines.push({ text: fb, keyword: null });
+      }
+    }
+
+    return { results, summary, score, lines };
+  }
+
+  // 말풍선 톤 분류: 비용/회복 → 걱정, 예약/주차 → 궁금, 그 외 → 생각
+  function classifyTone(keyword) {
+    if (!keyword) return 'neutral';
+    if (keyword.includes('비용') || keyword.includes('회복')) return 'concern';
+    if (keyword.includes('예약') || keyword.includes('주차')) return 'curious';
+    return 'neutral';
+  }
+  const TONE_LABEL = { neutral: '생각', concern: '걱정', curious: '궁금' };
+
+  // ===== 아바타 HTML =====
+  function avatarHTML(size) {
+    return `
+      <div class="avatar" style="width:${size}px;height:${size}px;">
+        <div class="hair-top"></div>
+        <div class="hair-l"></div>
+        <div class="hair-r"></div>
+        <div class="eye eye-l"></div>
+        <div class="eye eye-r"></div>
+        <div class="blush blush-l"></div>
+        <div class="blush blush-r"></div>
+        <div class="mouth"></div>
+      </div>
+    `;
+  }
+
+  // ===== 렌더 =====
+  function goTo(screen) {
+    state.screen = screen;
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + screen).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function renderResult() {
+    const { results, summary, score, lines } = state.analysis;
+
+    // Source preview
+    const text = state.text.trim();
+    document.getElementById('src-preview').textContent =
+      '"' + (text.length > 40 ? text.slice(0, 40) + '…' : text) + '"';
+    document.getElementById('src-count').textContent = text.length.toLocaleString() + '자';
+
+    // Persona
+    document.getElementById('persona-avatar-slot').innerHTML = avatarHTML(56);
+    document.getElementById('th-avatar-slot').innerHTML = avatarHTML(40);
+    document.getElementById('persona-desc').textContent =
+      `${FIELD_LABEL[state.field]} 정보 모으는 중 · 비교 견적 단계`;
+
+    // Persona quote — 누락 개수에 따라 말 톤 변화
+    const quoteEl = document.getElementById('persona-quote');
+    if (summary.missing === 0) {
+      quoteEl.innerHTML = '<strong>김민지님 시점:</strong> 궁금한 게 거의 다 풀렸어요. 다음 단계로 넘어가도 좋겠어요.';
+    } else if (summary.strong === 0 && summary.weak === 0) {
+      quoteEl.innerHTML = '<strong>김민지님 시점:</strong> 결정에 필요한 정보가 거의 없어요. 더 자세한 글이 필요해 보여요.';
+    } else {
+      quoteEl.innerHTML = `<strong>김민지님 시점:</strong> 정보는 보이지만, 결정에 필요한 핵심 ${summary.missing}가지가 빠졌어요.`;
+    }
+
+    // Score ring (애니메이션)
+    renderScoreRing(score);
+
+    // Keyword count + legend
+    document.getElementById('kw-count').textContent = results.length;
+    document.getElementById('legend').innerHTML = `
+      <div class="legend-item"><span class="legend-dot" style="background: var(--sky);"></span>강함 ${summary.strong}</div>
+      <div class="legend-item"><span class="legend-dot" style="background: #fff; border: 1.5px dashed var(--sky);"></span>약함 ${summary.weak}</div>
+      <div class="legend-item"><span class="legend-dot" style="background: var(--miss);"></span>누락 ${summary.missing}</div>
+    `;
+
+    // Keyword cards (cascade 110ms)
+    const grid = document.getElementById('kw-grid');
+    grid.innerHTML = '';
+    results.forEach((r, i) => {
+      const icon = r.strength === 'strong' ? '✓' :
+                   r.strength === 'weak'   ? '?' : '✗';
+      const card = document.createElement('div');
+      card.className = 'kw-card ' + r.strength;
+      card.innerHTML = `
+        <span>${r.keyword}</span>
+        <div class="kw-icon">${icon}</div>
+      `;
+      grid.appendChild(card);
+      setTimeout(() => card.classList.add('show'), 400 + i * 110);
+    });
+
+    // Thought bubbles (cascade)
+    const list = document.getElementById('th-list');
+    list.innerHTML = '';
+    lines.forEach((line, i) => {
+      const tone = classifyTone(line.keyword);
+      const side = i % 2 === 0 ? 'left' : 'right';
+      const wrap = document.createElement('div');
+      wrap.className = `bubble-wrap ${side}`;
+      wrap.innerHTML = `
+        <div class="bubble ${tone}">
+          <div class="bubble-tail"></div>
+          <div class="bubble-tone">${TONE_LABEL[tone]}</div>
+          ${line.text}
+        </div>
+      `;
+      list.appendChild(wrap);
+      setTimeout(() => wrap.classList.add('show'), 1800 + i * 800);
+    });
+  }
+
+  function renderScoreRing(value) {
+    const r = 26, c = 2 * Math.PI * r;
+    const bar = document.querySelector('.score-ring .bar');
+    const num = document.getElementById('score-num');
+    bar.setAttribute('stroke-dasharray', c);
+    bar.setAttribute('stroke-dashoffset', c); // 0 상태로 리셋
+    num.textContent = '0';
+    // 다음 프레임에서 목표값으로
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        bar.setAttribute('stroke-dashoffset', c - (c * value) / 100);
+        // 숫자 카운트업
+        const start = performance.now();
+        const dur = 1400;
+        function tick(now) {
+          const t = Math.min(1, (now - start) / dur);
+          // ease-out-cubic
+          const e = 1 - Math.pow(1 - t, 3);
+          num.textContent = Math.round(value * e);
+          if (t < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      }, 300);
+    });
+  }
+
+  // ===== 이벤트 =====
+  document.getElementById('btn-start').addEventListener('click', () => goTo('input'));
+
+  document.querySelectorAll('[data-goto]').forEach(el => {
+    el.addEventListener('click', () => goTo(el.dataset.goto));
+  });
+
+  document.querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.field = btn.dataset.field;
+      document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updateAnalyzeBtn();
+    });
+  });
+
+  const textarea = document.getElementById('content-input');
+  const charNow = document.getElementById('char-now');
+  textarea.addEventListener('input', () => {
+    state.text = textarea.value;
+    charNow.textContent = textarea.value.length;
+    updateAnalyzeBtn();
+  });
+
+  function updateAnalyzeBtn() {
+    const btn = document.getElementById('btn-analyze');
+    btn.disabled = !(state.field && state.text.trim().length > 0);
+  }
+
+  document.getElementById('btn-analyze').addEventListener('click', () => {
+    const overlay = document.getElementById('loading-overlay');
+    overlay.classList.add('active');
+    setTimeout(() => {
+      state.analysis = analyze(state.text, state.field);
+      renderResult();
+      overlay.classList.remove('active');
+      goTo('result');
+    }, 1500);
+  });
+
+  // "↻ 다시" — 같은 입력으로 결과 화면 애니메이션 재실행
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    if (state.analysis) renderResult();
+  });
+</script>
+
+</body>
+</html>
